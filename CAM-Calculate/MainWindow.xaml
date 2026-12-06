@@ -1,12 +1,512 @@
 ﻿<Window x:Class="CAM_Calculate.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:CAM_Calculate"
-        mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
+        xmlns:ScottPlot="clr-namespace:ScottPlot.WPF;assembly=ScottPlot.WPF"
+        Title="CAM-Calculate"
+        Width="900"
+        Height="{Binding Source={x:Static SystemParameters.WorkArea}, Path=Height}"
+        MaxHeight="{Binding Source={x:Static SystemParameters.WorkArea}, Path=Height}"
+        MinWidth="780" MinHeight="560"
+        WindowStartupLocation="CenterScreen"
+        Background="#F4F5F7"
+        FontFamily="Segoe UI"
+        UseLayoutRounding="True">
 
+    <Window.Resources>
+        <SolidColorBrush x:Key="Brush.Card" Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="Brush.Surface" Color="#F0F1F4"/>
+        <SolidColorBrush x:Key="Brush.Input" Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="Brush.Border" Color="#E3E6EB"/>
+        <SolidColorBrush x:Key="Brush.BorderLight" Color="#C8CDD6"/>
+        <SolidColorBrush x:Key="Brush.BorderFocus" Color="#707784"/>
+        <SolidColorBrush x:Key="Brush.Text" Color="#1B1E23"/>
+        <SolidColorBrush x:Key="Brush.TextDim" Color="#707784"/>
+        <SolidColorBrush x:Key="Brush.HoverLight" Color="#E5E8ED"/>
+        <SolidColorBrush x:Key="Brush.PressedLight" Color="#DCDFE5"/>
+        <SolidColorBrush x:Key="Brush.ScrollThumb" Color="#C7CDD6"/>
+
+        <Style x:Key="LabelStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource Brush.TextDim}"/>
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+
+        <Style x:Key="CardStyle" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource Brush.Card}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Brush.Border}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Padding" Value="18"/>
+        </Style>
+
+        <Style x:Key="DarkTextBox" TargetType="TextBox">
+            <Setter Property="Background" Value="{StaticResource Brush.Input}"/>
+            <Setter Property="Foreground" Value="{StaticResource Brush.Text}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource Brush.Border}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="10,7"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="8">
+                            <Grid>
+                                <ScrollViewer x:Name="PART_ContentHost"
+                                              Margin="{TemplateBinding Padding}"
+                                              VerticalAlignment="Center"
+                                              Focusable="False"/>
+                                <TextBlock x:Name="SuffixText"
+                                           Text="{TemplateBinding Tag}"
+                                           Margin="0,0,10,0"
+                                           FontSize="13"
+                                           Foreground="{StaticResource Brush.TextDim}"
+                                           HorizontalAlignment="Right"
+                                           VerticalAlignment="Center"
+                                           IsHitTestVisible="False"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Brush.BorderLight}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Brush.BorderFocus}"/>
+                            </Trigger>
+                            <Trigger Property="Text" Value="">
+                                <Setter TargetName="SuffixText" Property="Visibility" Value="Collapsed"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.55"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PlusButtonStyle" TargetType="ToggleButton">
+            <Setter Property="Width" Value="30"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Bd" Background="{StaticResource Brush.Surface}" CornerRadius="8">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Brush.HoverLight}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Brush.PressedLight}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Brush.PressedLight}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PopupItemStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="8" Padding="10,8">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Brush.Surface}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Brush.HoverLight}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="MinusButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{StaticResource Brush.TextDim}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Width" Value="28"/>
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="7">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Brush.HoverLight}"/>
+                                <Setter Property="Foreground" Value="{StaticResource Brush.Text}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Brush.PressedLight}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="ScrollBar">
+            <Setter Property="Width" Value="8"/>
+            <Setter Property="MinWidth" Value="8"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Grid Background="{TemplateBinding Background}">
+                            <Track x:Name="PART_Track" IsDirectionReversed="True">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Command="ScrollBar.PageUpCommand" Focusable="False" Opacity="0"/>
+                                </Track.DecreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb>
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Border x:Name="ThumbBd" Background="{StaticResource Brush.ScrollThumb}" CornerRadius="4"/>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="ThumbBd" Property="Background" Value="{StaticResource Brush.BorderLight}"/>
+                                                    </Trigger>
+                                                    <Trigger Property="IsDragging" Value="True">
+                                                        <Setter TargetName="ThumbBd" Property="Background" Value="{StaticResource Brush.TextDim}"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Command="ScrollBar.PageDownCommand" Focusable="False" Opacity="0"/>
+                                </Track.IncreaseRepeatButton>
+                            </Track>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="Orientation" Value="Horizontal">
+                                <Setter Property="Width" Value="Auto"/>
+                                <Setter Property="MinWidth" Value="0"/>
+                                <Setter Property="Height" Value="8"/>
+                                <Setter Property="MinHeight" Value="8"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <DataTemplate x:Key="StepTemplate" DataType="{x:Type local:VoltageStep}">
+            <Border Background="{StaticResource Brush.Input}"
+                    BorderBrush="{StaticResource Brush.Border}"
+                    BorderThickness="1"
+                    CornerRadius="9"
+                    Padding="10,7"
+                    Margin="0,3">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Border Width="26" Height="26"
+                            CornerRadius="7"
+                            Background="{StaticResource Brush.Surface}"
+                            VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Index}"
+                                   FontSize="11"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource Brush.TextDim}"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"/>
+                    </Border>
+
+                    <Border Grid.Column="1"
+                            Background="{StaticResource Brush.Surface}"
+                            CornerRadius="7"
+                            Padding="10,5"
+                            Margin="10,0,0,0"
+                            VerticalAlignment="Center">
+                        <TextBlock Text="{Binding TypeName}"
+                                   FontSize="12.5"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource Brush.Text}"/>
+                    </Border>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Center">
+                        <TextBox Style="{StaticResource DarkTextBox}"
+                                 Width="120"
+                                 MaxLength="8"
+                                 Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
+                                 PreviewTextInput="Numeric_PreviewTextInput"/>
+                        <TextBlock Text="{Binding Unit}"
+                                   Margin="8,0,0,0"
+                                   VerticalAlignment="Center"
+                                   FontSize="13"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource Brush.TextDim}"/>
+                    </StackPanel>
+
+                    <Button Grid.Column="3"
+                            Style="{StaticResource MinusButtonStyle}"
+                            Margin="8,0,0,0"
+                            VerticalAlignment="Center"
+                            ToolTip="Убрать шаг"
+                            Click="RemoveStep_Click">
+                        <TextBlock Text="&#xE738;" FontFamily="Segoe MDL2 Assets" FontSize="12"/>
+                    </Button>
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid x:Name="RootGrid" PreviewMouseDown="RootGrid_PreviewMouseDown">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="26,18,26,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="1.15*"/>
+            </Grid.ColumnDefinitions>
+
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Text="ПАРАМЕТРЫ" Style="{StaticResource LabelStyle}"/>
+                    <TextBlock Text="Диаметр" Style="{StaticResource LabelStyle}" Margin="0,14,0,6"/>
+                    <TextBox x:Name="DiameterBox"
+                             Style="{StaticResource DarkTextBox}"
+                             Width="200"
+                             HorizontalAlignment="Left"
+                             MaxLength="8"
+                             Tag="мм"
+                             PreviewTextInput="Numeric_PreviewTextInput"/>
+                    <TextBlock Text="Скорость" Style="{StaticResource LabelStyle}" Margin="0,14,0,6"/>
+                    <TextBox x:Name="SpeedBox"
+                             Style="{StaticResource DarkTextBox}"
+                             Width="200"
+                             HorizontalAlignment="Left"
+                             MaxLength="8"
+                             Tag="мм/с"
+                             PreviewTextInput="Numeric_PreviewTextInput"/>
+
+                    <TextBlock Text="РАСЧЁТ" Style="{StaticResource LabelStyle}" Margin="0,24,0,0"/>
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Скорость в %" Style="{StaticResource LabelStyle}" VerticalAlignment="Center"/>
+                        <Border Grid.Column="1"
+                                Background="{StaticResource Brush.Surface}"
+                                CornerRadius="8"
+                                Padding="14,7"
+                                MinWidth="120">
+                            <TextBlock x:Name="SpeedPercentText"
+                                       Text="—"
+                                       FontSize="14"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource Brush.Text}"
+                                       HorizontalAlignment="Right"/>
+                        </Border>
+                    </Grid>
+
+                    <Grid Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="1 об./1 имп. В программе лазера" Style="{StaticResource LabelStyle}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                        <Border Grid.Column="1"
+                                Background="{StaticResource Brush.Surface}"
+                                CornerRadius="8"
+                                Padding="14,7"
+                                MinWidth="120">
+                            <TextBlock x:Name="RevPulseText"
+                                       Text="—"
+                                       FontSize="14"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource Brush.Text}"
+                                       HorizontalAlignment="Right"/>
+                        </Border>
+                    </Grid>
+
+                    <Grid Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Циклы" Style="{StaticResource LabelStyle}" VerticalAlignment="Center"/>
+                        <Border Grid.Column="1"
+                                Background="{StaticResource Brush.Surface}"
+                                CornerRadius="8"
+                                Padding="14,7"
+                                MinWidth="120">
+                            <TextBlock x:Name="CyclesText"
+                                       Text="—"
+                                       FontSize="14"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource Brush.Text}"
+                                       HorizontalAlignment="Right"/>
+                        </Border>
+                    </Grid>
+
+                    <Grid Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Время работы программы" Style="{StaticResource LabelStyle}" VerticalAlignment="Center"/>
+                        <Border Grid.Column="1"
+                                Background="{StaticResource Brush.Surface}"
+                                CornerRadius="8"
+                                Padding="14,7"
+                                MinWidth="120">
+                            <TextBlock x:Name="ProgramTimeText"
+                                       Text="—"
+                                       FontSize="14"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource Brush.Text}"
+                                       HorizontalAlignment="Right"/>
+                        </Border>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="1" Style="{StaticResource CardStyle}" Margin="14,0,0,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="ШАГИ ВОЛЬТАЖА" Style="{StaticResource LabelStyle}" VerticalAlignment="Center"/>
+                            <Border Background="{StaticResource Brush.Surface}"
+                                    CornerRadius="9"
+                                    Padding="9,4"
+                                    Margin="12,0,0,0"
+                                    VerticalAlignment="Center">
+                                <TextBlock x:Name="StepsCountText"
+                                           Text="Пока нет шагов"
+                                           FontSize="11.5"
+                                           Foreground="{StaticResource Brush.TextDim}"/>
+                            </Border>
+                        </StackPanel>
+
+                        <ToggleButton x:Name="AddStepButton"
+                                      Grid.Column="1"
+                                      Style="{StaticResource PlusButtonStyle}"
+                                      Click="AddStepButton_Click"
+                                      ToolTip="Добавить команду: SPT H, SPT L или WAIT">
+                            <TextBlock Text="&#xE710;"
+                                       FontFamily="Segoe MDL2 Assets"
+                                       FontSize="12"
+                                       Foreground="{StaticResource Brush.Text}"/>
+                        </ToggleButton>
+                    </Grid>
+
+                    <Grid Grid.Row="1" Margin="0,12,0,0">
+                        <ScrollViewer x:Name="StepsScroll" Height="260" VerticalScrollBarVisibility="Auto">
+                            <ItemsControl x:Name="StepsList"
+                                          ItemsSource="{Binding Steps}"
+                                          ItemTemplate="{StaticResource StepTemplate}"/>
+                        </ScrollViewer>
+                        <TextBlock x:Name="StepsEmptyHint"
+                                   Text="Нажмите «+», чтобы добавить команду: SPT H, SPT L или WAIT"
+                                   Foreground="{StaticResource Brush.TextDim}"
+                                   FontSize="13"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"
+                                   TextAlignment="Center"
+                                   TextWrapping="Wrap"
+                                   Margin="24,0"/>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <Border Grid.Row="1" Style="{StaticResource CardStyle}" Margin="26,0,26,18">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <TextBlock Text="ДИАГРАММА" Style="{StaticResource LabelStyle}"/>
+
+                <Grid x:Name="ChartArea" Grid.Row="1" Margin="0,10,0,0">
+                    <ScottPlot:WpfPlot x:Name="ChartPlot"/>
+                </Grid>
+            </Grid>
+        </Border>
+
+        <Popup x:Name="AddStepPopup"
+               PlacementTarget="{Binding ElementName=AddStepButton}"
+               Placement="Top"
+               HorizontalOffset="-105"
+               VerticalOffset="-8"
+               AllowsTransparency="True"
+               PopupAnimation="Fade"
+               StaysOpen="True">
+            <Border Background="{StaticResource Brush.Card}"
+                    BorderBrush="{StaticResource Brush.Border}"
+                    BorderThickness="1"
+                    CornerRadius="11"
+                    Padding="6"
+                    Width="240"
+                    Margin="0,0,0,14">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="18" ShadowDepth="2" Direction="270" Opacity="0.18"/>
+                </Border.Effect>
+                <StackPanel>
+                    <Button Style="{StaticResource PopupItemStyle}" Click="AddIncrease_Click">
+                        <StackPanel>
+                            <TextBlock Text="SPT H" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text}"/>
+                            <TextBlock Text="повышение мощности, вольты (В)" FontSize="11.5" Foreground="{StaticResource Brush.TextDim}" Margin="0,1,0,0"/>
+                        </StackPanel>
+                    </Button>
+
+                    <Button Style="{StaticResource PopupItemStyle}" Click="AddDecrease_Click" Margin="0,4,0,0">
+                        <StackPanel>
+                            <TextBlock Text="SPT L" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text}"/>
+                            <TextBlock Text="понижение мощности, вольты (В)" FontSize="11.5" Foreground="{StaticResource Brush.TextDim}" Margin="0,1,0,0"/>
+                        </StackPanel>
+                    </Button>
+
+                    <Button Style="{StaticResource PopupItemStyle}" Click="AddWait_Click" Margin="0,4,0,0">
+                        <StackPanel>
+                            <TextBlock Text="WAIT" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text}"/>
+                            <TextBlock Text="ожидание, миллисекунды (мс)" FontSize="11.5" Foreground="{StaticResource Brush.TextDim}" Margin="0,1,0,0"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Border>
+        </Popup>
     </Grid>
 </Window>
