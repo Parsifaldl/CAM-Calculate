@@ -1,61 +1,70 @@
 ﻿using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
-namespace CAM_Calculate;
-
-public enum VoltageStepType
+namespace CAM_Calculate
 {
-    Increase,
-    Decrease,
-    Wait
-}
-
-public class VoltageStep : INotifyPropertyChanged
-{
-    private string _value = string.Empty;
-    private int _index;
-
-    public VoltageStep(VoltageStepType type) => Type = type;
-
-    public VoltageStepType Type { get; }
-
-    public int Index
+    public enum VoltageStepType
     {
-        get => _index;
-        set
+        Spt,
+        Wait
+    }
+
+    public class VoltageStep : INotifyPropertyChanged
+    {
+        private string timeText = string.Empty;
+        private string powerText = string.Empty;
+        private int index;
+
+        public event PropertyChangedEventHandler PropertyChanged;
+
+        public VoltageStepType Type { get; }
+
+        public string TypeName => Type == VoltageStepType.Spt ? "SPT" : "WAIT";
+
+        public int Index
         {
-            if (_index != value)
+            get => index;
+            set
             {
-                _index = value;
+                if (index == value)
+                    return;
+                index = value;
                 OnPropertyChanged();
             }
         }
-    }
 
-    public string Value
-    {
-        get => _value;
-        set
+        public string TimeText
         {
-            if (_value != value)
+            get => timeText;
+            set
             {
-                _value = value;
+                if (timeText == value)
+                    return;
+                timeText = value;
                 OnPropertyChanged();
             }
         }
+
+        public string PowerText
+        {
+            get => powerText;
+            set
+            {
+                if (powerText == value)
+                    return;
+                powerText = value;
+                OnPropertyChanged();
+            }
+        }
+
+        public VoltageStep(VoltageStepType type)
+        {
+            Type = type;
+        }
+
+        private void OnPropertyChanged([CallerMemberName] string propertyName = null)
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        }
     }
-
-    public string TypeName => Type switch
-    {
-        VoltageStepType.Increase => "SPT H",
-        VoltageStepType.Decrease => "SPT L",
-        _ => "WAIT"
-    };
-
-    public string Unit => Type == VoltageStepType.Wait ? "мс" : "В";
-
-    public event PropertyChangedEventHandler? PropertyChanged;
-
-    private void OnPropertyChanged([CallerMemberName] string? name = null)
-        => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 }

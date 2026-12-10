@@ -2,7 +2,6 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:CAM_Calculate"
-        xmlns:ScottPlot="clr-namespace:ScottPlot.WPF;assembly=ScottPlot.WPF"
         Title="CAM-Calculate"
         Width="900"
         Height="{Binding Source={x:Static SystemParameters.WorkArea}, Path=Height}"
@@ -217,17 +216,35 @@
                     BorderBrush="{StaticResource Brush.Border}"
                     BorderThickness="1"
                     CornerRadius="9"
-                    Padding="10,7"
+                    Padding="8,7"
                     Margin="0,3">
                 <Grid>
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <Border Width="26" Height="26"
+                    <Border Grid.Column="0"
+                            Background="Transparent"
+                            Width="16"
+                            Cursor="Hand"
+                            PreviewMouseLeftButtonDown="StepHandle_PreviewMouseDown"
+                            ToolTip="Потяните, чтобы поменять порядок шагов">
+                        <TextBlock Text="≡"
+                                   FontSize="14"
+                                   Foreground="{StaticResource Brush.TextDim}"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"/>
+                    </Border>
+
+                    <Border Grid.Column="1"
+                            Width="24"
+                            Height="24"
                             CornerRadius="7"
                             Background="{StaticResource Brush.Surface}"
                             VerticalAlignment="Center">
@@ -239,11 +256,11 @@
                                    VerticalAlignment="Center"/>
                     </Border>
 
-                    <Border Grid.Column="1"
+                    <Border Grid.Column="2"
                             Background="{StaticResource Brush.Surface}"
                             CornerRadius="7"
-                            Padding="10,5"
-                            Margin="10,0,0,0"
+                            Padding="9,5"
+                            Margin="8,0,0,0"
                             VerticalAlignment="Center">
                         <TextBlock Text="{Binding TypeName}"
                                    FontSize="12.5"
@@ -251,30 +268,53 @@
                                    Foreground="{StaticResource Brush.Text}"/>
                     </Border>
 
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Center">
-                        <TextBox Style="{StaticResource DarkTextBox}"
-                                 Width="120"
+                    <StackPanel Grid.Column="3" Orientation="Horizontal" Margin="10,0,0,0" VerticalAlignment="Center">
+                        <TextBox x:Name="TimeBox"
+                                 Style="{StaticResource DarkTextBox}"
+                                 Width="95"
                                  MaxLength="8"
-                                 Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
+                                 Text="{Binding TimeText, UpdateSourceTrigger=PropertyChanged}"
                                  PreviewTextInput="Numeric_PreviewTextInput"/>
-                        <TextBlock Text="{Binding Unit}"
-                                   Margin="8,0,0,0"
+                        <TextBlock Text="мс"
+                                   Margin="7,0,0,0"
                                    VerticalAlignment="Center"
                                    FontSize="13"
                                    FontWeight="SemiBold"
                                    Foreground="{StaticResource Brush.TextDim}"/>
                     </StackPanel>
 
-                    <Button Grid.Column="3"
+                    <StackPanel Grid.Column="4" Orientation="Horizontal" Margin="10,0,0,0" VerticalAlignment="Center">
+                        <TextBox x:Name="PowerBox"
+                                 Style="{StaticResource DarkTextBox}"
+                                 Width="95"
+                                 MaxLength="8"
+                                 Text="{Binding PowerText, UpdateSourceTrigger=PropertyChanged}"
+                                 PreviewTextInput="Numeric_PreviewTextInput"/>
+                        <TextBlock x:Name="PowerUnit"
+                                   Text="В"
+                                   Margin="7,0,0,0"
+                                   VerticalAlignment="Center"
+                                   FontSize="13"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource Brush.TextDim}"/>
+                    </StackPanel>
+
+                    <Button Grid.Column="6"
                             Style="{StaticResource MinusButtonStyle}"
-                            Margin="8,0,0,0"
+                            Margin="6,0,0,0"
                             VerticalAlignment="Center"
                             ToolTip="Убрать шаг"
                             Click="RemoveStep_Click">
-                        <TextBlock Text="&#xE738;" FontFamily="Segoe MDL2 Assets" FontSize="12"/>
+                        <TextBlock Text="×" FontSize="13"/>
                     </Button>
                 </Grid>
             </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding TypeName}" Value="WAIT">
+                    <Setter TargetName="PowerBox" Property="Visibility" Value="Collapsed"/>
+                    <Setter TargetName="PowerUnit" Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+            </DataTemplate.Triggers>
         </DataTemplate>
     </Window.Resources>
 
@@ -284,34 +324,43 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <Grid Grid.Row="0" Margin="26,18,26,14">
+        <Grid Grid.Row="0" Margin="26,14,26,10">
             <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="250"/>
                 <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="1.15*"/>
             </Grid.ColumnDefinitions>
 
             <Border Style="{StaticResource CardStyle}">
                 <StackPanel>
                     <TextBlock Text="ПАРАМЕТРЫ" Style="{StaticResource LabelStyle}"/>
-                    <TextBlock Text="Диаметр" Style="{StaticResource LabelStyle}" Margin="0,14,0,6"/>
-                    <TextBox x:Name="DiameterBox"
-                             Style="{StaticResource DarkTextBox}"
-                             Width="200"
-                             HorizontalAlignment="Left"
-                             MaxLength="8"
-                             Tag="мм"
-                             PreviewTextInput="Numeric_PreviewTextInput"/>
-                    <TextBlock Text="Скорость" Style="{StaticResource LabelStyle}" Margin="0,14,0,6"/>
-                    <TextBox x:Name="SpeedBox"
-                             Style="{StaticResource DarkTextBox}"
-                             Width="200"
-                             HorizontalAlignment="Left"
-                             MaxLength="8"
-                             Tag="мм/с"
-                             PreviewTextInput="Numeric_PreviewTextInput"/>
-
-                    <TextBlock Text="РАСЧЁТ" Style="{StaticResource LabelStyle}" Margin="0,24,0,0"/>
                     <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="10"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Диаметр" Style="{StaticResource LabelStyle}"/>
+                            <TextBox x:Name="DiameterBox"
+                                     Style="{StaticResource DarkTextBox}"
+                                     Margin="0,6,0,0"
+                                     MaxLength="8"
+                                     Tag="мм"
+                                     PreviewTextInput="Numeric_PreviewTextInput"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Скорость" Style="{StaticResource LabelStyle}"/>
+                            <TextBox x:Name="SpeedBox"
+                                     Style="{StaticResource DarkTextBox}"
+                                     Margin="0,6,0,0"
+                                     MaxLength="8"
+                                     Tag="мм/с"
+                                     PreviewTextInput="Numeric_PreviewTextInput"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <TextBlock Text="РАСЧЁТ" Style="{StaticResource LabelStyle}" Margin="0,18,0,0"/>
+                    <Grid Margin="0,10,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
@@ -320,18 +369,18 @@
                         <Border Grid.Column="1"
                                 Background="{StaticResource Brush.Surface}"
                                 CornerRadius="8"
-                                Padding="14,7"
-                                MinWidth="120">
+                                Padding="12,5"
+                                MinWidth="104">
                             <TextBlock x:Name="SpeedPercentText"
                                        Text="—"
-                                       FontSize="14"
+                                       FontSize="13.5"
                                        FontWeight="SemiBold"
                                        Foreground="{StaticResource Brush.Text}"
                                        HorizontalAlignment="Right"/>
                         </Border>
                     </Grid>
 
-                    <Grid Margin="0,8,0,0">
+                    <Grid Margin="0,6,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
@@ -340,18 +389,18 @@
                         <Border Grid.Column="1"
                                 Background="{StaticResource Brush.Surface}"
                                 CornerRadius="8"
-                                Padding="14,7"
-                                MinWidth="120">
+                                Padding="12,5"
+                                MinWidth="104">
                             <TextBlock x:Name="RevPulseText"
                                        Text="—"
-                                       FontSize="14"
+                                       FontSize="13.5"
                                        FontWeight="SemiBold"
                                        Foreground="{StaticResource Brush.Text}"
                                        HorizontalAlignment="Right"/>
                         </Border>
                     </Grid>
 
-                    <Grid Margin="0,8,0,0">
+                    <Grid Margin="0,6,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
@@ -360,31 +409,31 @@
                         <Border Grid.Column="1"
                                 Background="{StaticResource Brush.Surface}"
                                 CornerRadius="8"
-                                Padding="14,7"
-                                MinWidth="120">
+                                Padding="12,5"
+                                MinWidth="104">
                             <TextBlock x:Name="CyclesText"
                                        Text="—"
-                                       FontSize="14"
+                                       FontSize="13.5"
                                        FontWeight="SemiBold"
                                        Foreground="{StaticResource Brush.Text}"
                                        HorizontalAlignment="Right"/>
                         </Border>
                     </Grid>
 
-                    <Grid Margin="0,8,0,0">
+                    <Grid Margin="0,6,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="Время работы программы" Style="{StaticResource LabelStyle}" VerticalAlignment="Center"/>
+                        <TextBlock Text="Время работы программы" Style="{StaticResource LabelStyle}" VerticalAlignment="Center" TextWrapping="Wrap"/>
                         <Border Grid.Column="1"
                                 Background="{StaticResource Brush.Surface}"
                                 CornerRadius="8"
-                                Padding="14,7"
-                                MinWidth="120">
+                                Padding="12,5"
+                                MinWidth="104">
                             <TextBlock x:Name="ProgramTimeText"
                                        Text="—"
-                                       FontSize="14"
+                                       FontSize="13.5"
                                        FontWeight="SemiBold"
                                        Foreground="{StaticResource Brush.Text}"
                                        HorizontalAlignment="Right"/>
@@ -393,7 +442,7 @@
                 </StackPanel>
             </Border>
 
-            <Border Grid.Column="1" Style="{StaticResource CardStyle}" Margin="14,0,0,0">
+            <Border Grid.Column="1" Style="{StaticResource CardStyle}" Margin="12,0,0,0">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -423,22 +472,19 @@
                                       Grid.Column="1"
                                       Style="{StaticResource PlusButtonStyle}"
                                       Click="AddStepButton_Click"
-                                      ToolTip="Добавить команду: SPT H, SPT L или WAIT">
-                            <TextBlock Text="&#xE710;"
-                                       FontFamily="Segoe MDL2 Assets"
-                                       FontSize="12"
-                                       Foreground="{StaticResource Brush.Text}"/>
+                                      ToolTip="Добавить команду: SPT или WAIT">
+                            <TextBlock Text="+" FontSize="16" Foreground="{StaticResource Brush.Text}"/>
                         </ToggleButton>
                     </Grid>
 
-                    <Grid Grid.Row="1" Margin="0,12,0,0">
-                        <ScrollViewer x:Name="StepsScroll" Height="260" VerticalScrollBarVisibility="Auto">
+                    <Grid Grid.Row="1" Margin="0,10,0,0">
+                        <ScrollViewer x:Name="StepsScroll" Height="220" VerticalScrollBarVisibility="Auto">
                             <ItemsControl x:Name="StepsList"
                                           ItemsSource="{Binding Steps}"
                                           ItemTemplate="{StaticResource StepTemplate}"/>
                         </ScrollViewer>
                         <TextBlock x:Name="StepsEmptyHint"
-                                   Text="Нажмите «+», чтобы добавить команду: SPT H, SPT L или WAIT"
+                                   Text="Нажмите «+», чтобы добавить команду: SPT или WAIT"
                                    Foreground="{StaticResource Brush.TextDim}"
                                    FontSize="13"
                                    HorizontalAlignment="Center"
@@ -451,7 +497,7 @@
             </Border>
         </Grid>
 
-        <Border Grid.Row="1" Style="{StaticResource CardStyle}" Margin="26,0,26,18">
+        <Border Grid.Row="1" Style="{StaticResource CardStyle}" Margin="26,0,26,14">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -460,8 +506,14 @@
 
                 <TextBlock Text="ДИАГРАММА" Style="{StaticResource LabelStyle}"/>
 
-                <Grid x:Name="ChartArea" Grid.Row="1" Margin="0,10,0,0">
-                    <ScottPlot:WpfPlot x:Name="ChartPlot"/>
+                <Grid x:Name="ChartArea" Grid.Row="1" Margin="0,8,0,0" SizeChanged="ChartArea_SizeChanged">
+                    <Canvas x:Name="ChartCanvas" ClipToBounds="True"/>
+                    <TextBlock x:Name="ChartEmptyHint"
+                               Text="Добавьте шаги — здесь появится диаграмма"
+                               Foreground="{StaticResource Brush.TextDim}"
+                               FontSize="13"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"/>
                 </Grid>
             </Grid>
         </Border>
@@ -485,17 +537,10 @@
                     <DropShadowEffect BlurRadius="18" ShadowDepth="2" Direction="270" Opacity="0.18"/>
                 </Border.Effect>
                 <StackPanel>
-                    <Button Style="{StaticResource PopupItemStyle}" Click="AddIncrease_Click">
+                    <Button Style="{StaticResource PopupItemStyle}" Click="AddSpt_Click">
                         <StackPanel>
-                            <TextBlock Text="SPT H" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text}"/>
-                            <TextBlock Text="повышение мощности, вольты (В)" FontSize="11.5" Foreground="{StaticResource Brush.TextDim}" Margin="0,1,0,0"/>
-                        </StackPanel>
-                    </Button>
-
-                    <Button Style="{StaticResource PopupItemStyle}" Click="AddDecrease_Click" Margin="0,4,0,0">
-                        <StackPanel>
-                            <TextBlock Text="SPT L" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text}"/>
-                            <TextBlock Text="понижение мощности, вольты (В)" FontSize="11.5" Foreground="{StaticResource Brush.TextDim}" Margin="0,1,0,0"/>
+                            <TextBlock Text="SPT" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource Brush.Text}"/>
+                            <TextBlock Text="изменение мощности, время (мс) и вольтаж (В)" FontSize="11.5" TextWrapping="Wrap" Foreground="{StaticResource Brush.TextDim}" Margin="0,1,0,0"/>
                         </StackPanel>
                     </Button>
 
